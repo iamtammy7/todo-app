@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>TaskFlow · Modern To-Do List App</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f0f4fa 0%, #e2e8f0 100%);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      padding: 2rem 1.5rem;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* main app container — mimics elegant card */
+    .app-wrapper {
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(0px);
+      border-radius: 2.5rem;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+
+    /* header area with illustration style */
+    .app-header {
+      background: #1e293b;
+      padding: 1.8rem 2rem 1.5rem 2rem;
+      color: white;
+      position: relative;
+    }
+
+    .app-header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .app-header h1:before {
+      content: "✓";
+      background: #e74c3c;
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 30px;
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: white;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .tagline {
+      opacity: 0.8;
+      font-size: 0.9rem;
+      margin-top: 0.6rem;
+      border-left: 3px solid #e74c3c;
+      padding-left: 0.8rem;
+    }
+
+    /* input area */
+    .task-input-area {
+      padding: 1.8rem 2rem 1rem 2rem;
+      background: white;
+      border-bottom: 1px solid #eef2f6;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #taskInput {
+      flex: 1;
+      padding: 0.9rem 1.2rem;
+      font-size: 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 2rem;
+      outline: none;
+      font-family: inherit;
+      transition: 0.2s;
+      background: #fefefe;
+    }
+
+    #taskInput:focus {
+      border-color: #e74c3c;
+      box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.2);
+    }
+
+    .btn-primary {
+      background: #e74c3c;
+      border: none;
+      padding: 0 1.8rem;
+      border-radius: 3rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(231, 76, 60, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: #c0392b;
+      transform: scale(0.97);
+      box-shadow: 0 4px 10px rgba(192, 57, 43, 0.3);
+    }
+
+    /* stats & filters */
+    .stats-filters {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 1rem 2rem 0.8rem 2rem;
+      background: white;
+      gap: 12px;
+    }
+
+    .task-counter {
+      background: #f1f5f9;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #1e293b;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 4px;
+      border-radius: 60px;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: none;
+      padding: 0.4rem 1.2rem;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #475569;
+      font-family: inherit;
+    }
+
+    .filter-btn.active {
+      background: #e74c3c;
+      color: white;
+      box-shadow: 0 2px 8px rgba(231, 76, 60, 0.3);
+    }
+
+    /* task list container */
+    .task-list-container {
+      padding: 0.2rem 1.5rem 1.8rem 1.5rem;
+      background: white;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-item {
+      background: #ffffff;
+      border: 1px solid #edf2f7;
+      border-radius: 1.5rem;
+      padding: 0.8rem 1rem 0.8rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .task-item:hover {
+      background: #fef9f5;
+      border-color: #fadbd8;
+      transform: translateX(4px);
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .task-check {
+      width: 22px;
+      height: 22px;
+      cursor: pointer;
+      accent-color: #e74c3c;
+      transform: scale(1.1);
+    }
+
+    .task-text {
+      font-size: 1rem;
+      font-weight: 500;
+      color: #0f172a;
+      word-break: break-word;
+      padding-right: 12px;
+      transition: 0.15s;
+    }
+
+    .completed-task .task-text {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      cursor: pointer;
+      color: #cbd5e1;
+      transition: 0.2s;
+      padding: 5px 8px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .delete-btn:hover {
+      color: #e74c3c;
+      background: #fee2e2;
+      transform: scale(1.05);
+    }
+
+    .empty-message {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #94a3b8;
+      font-weight: 500;
+      background: #fafcff;
+      border-radius: 2rem;
+      font-size: 0.95rem;
+    }
+
+    /* footer (github / demo style) */
+    .project-footer {
+      background: #f8fafc;
+      border-top: 1px solid #eef2f8;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: flex-end;
+      gap: 1.2rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-small {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      padding: 0.45rem 1.2rem;
+      border-radius: 60px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      transition: 0.2s;
+    }
+
+    .btn-small:hover {
+      background: #e74c3c;
+      border-color: #e74c3c;
+      color: white;
+      box-shadow: 0 5px 12px rgba(231, 76, 60, 0.2);
+    }
+
+    /* responsive */
+    @media (max-width: 550px) {
+      body {
+        padding: 1rem;
+      }
+      .task-input-area, .stats-filters, .task-list-container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      .input-group {
+        flex-direction: column;
+      }
+      .btn-primary {
+        justify-content: center;
+        padding: 0.8rem;
+      }
+      .task-left {
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+  <!-- Header with project identity inspired by to-do list card -->
+  <div class="app-header">
+    <h1>TaskFlow</h1>
+    <div class="tagline">Organize · Prioritize · Complete — your daily companion</div>
+  </div>
+
+  <!-- Input section -->
+  <div class="task-input-area">
+    <div class="input-group">
+      <input type="text" id="taskInput" placeholder="Write a new task... (e.g., 'Review design draft')" autocomplete="off">
+      <button id="addTaskBtn" class="btn-primary">+ Add task</button>
+    </div>
+  </div>
+
+  <!-- Stats and filter bar -->
+  <div class="stats-filters">
+    <div class="task-counter" id="taskCounter">📋 0 tasks</div>
+    <div class="filter-group">
+      <button data-filter="all" class="filter-btn active">All</button>
+      <button data-filter="active" class="filter-btn">Active</button>
+      <button data-filter="completed" class="filter-btn">Done</button>
+    </div>
+  </div>
+
+  <!-- Dynamic task list -->
+  <div class="task-list-container">
+    <ul class="task-list" id="taskList">
+      <!-- Example tasks to make it lively, but user can delete -->
+      <li class="task-item" data-id="sample1">
+        <div class="task-left">
+          <input type="checkbox" class="task-check">
+          <span class="task-text">Explore the minimalist To-Do design</span>
+        </div>
+        <div class="task-actions">
+          <button class="delete-btn" aria-label="Delete task">🗑️</button>
+        </div>
+      </li>
+      <li class="task-item" data-id="sample2">
+        <div class="task-left">
+          <input type="checkbox" class="task-check">
+          <span class="task-text">Complete project documentation</span>
+        </div>
+        <div class="task-actions">
+          <button class="delete-btn" aria-label="Delete task">🗑️</button>
+        </div>
+      </li>
+    </ul>
+    <div id="emptyState" class="empty-message" style="display: none;">✨ No tasks here — add your first task above ✨</div>
+  </div>
+
+  <!-- Footer with GitHub & Live Demo buttons (exactly matching the project card style) -->
+  <div class="project-footer">
+    <a href="#" class="btn-small" id="githubMockBtn">🐙 GitHub</a>
+    <a href="#" class="btn-small" id="liveDemoMockBtn">🌐 Live Demo</a>
+  </div>
+</div>
+
+<script>
+  // ---------- APP STATE ----------
+  let tasks = [];
+
+  // Helper: generate short unique ID (timestamp + random)
+  function generateId() {
+    return Date.now() + '-' + Math.random().toString(36).substr(2, 8);
+  }
+
+  // Load from localStorage (optional, but great for real demo)
+  function loadTasksFromStorage() {
+    const stored = localStorage.getItem('taskflow_tasks');
+    if (stored) {
+      try {
+        tasks = JSON.parse(stored);
+        // ensure each task has proper boolean completed flag
+        tasks = tasks.filter(t => t && typeof t.text === 'string').map(t => ({
+          id: t.id || generateId(),
+          text: t.text,
+          completed: t.completed === true
+        }));
+      } catch(e) { tasks = []; }
+    } 
+    // if no tasks in storage, seed with two nice example tasks (but don't override if empty)
+    if (!stored || tasks.length === 0) {
+      tasks = [
+        { id: generateId(), text: 'Explore the minimalist To-Do design', completed: false },
+        { id: generateId(), text: 'Complete project documentation', completed: false },
+        { id: generateId(), text: '⭐ Star the repo (just for fun)', completed: true }
+      ];
+    }
+    render();
+  }
+
+  function saveTasksToStorage() {
+    localStorage.setItem('taskflow_tasks', JSON.stringify(tasks));
+  }
+
+  // DOM elements
+  const taskListEl = document.getElementById('taskList');
+  const emptyStateDiv = document.getElementById('emptyState');
+  const taskInput = document.getElementById('taskInput');
+  const addBtn = document.getElementById('addTaskBtn');
+  const taskCounterSpan = document.getElementById('taskCounter');
+
+  // Filter state
+  let currentFilter = 'all';   // 'all', 'active', 'completed'
+
+  // Filter buttons
+  const filterBtns = document.querySelectorAll('.filter-btn');
+
+  function updateFilterUI() {
+    filterBtns.forEach(btn => {
+      const filterValue = btn.getAttribute('data-filter');
+      if (filterValue === currentFilter) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+  }
+
+  // Get filtered tasks based on currentFilter
+  function getFilteredTasks() {
+    if (currentFilter === 'active') {
+      return tasks.filter(task => !task.completed);
+    } else if (currentFilter === 'completed') {
+      return tasks.filter(task => task.completed);
+    }
+    return [...tasks]; // all
+  }
+
+  // Render task list & update counter + empty state
+  function render() {
+    const filtered = getFilteredTasks();
+    
+    // clear current list but keep ul element
+    taskListEl.innerHTML = '';
+    
+    if (filtered.length === 0) {
+      emptyStateDiv.style.display = 'block';
+      taskListEl.style.display = 'none';
+    } else {
+      emptyStateDiv.style.display = 'none';
+      taskListEl.style.display = 'flex';
+      
+      filtered.forEach(task => {
+        const li = document.createElement('li');
+        li.className = `task-item ${task.completed ? 'completed-task' : ''}`;
+        li.setAttribute('data-id', task.id);
+        
+        // left side with checkbox and text
+        const leftDiv = document.createElement('div');
+        leftDiv.className = 'task-left';
+        
+        const checkBox = document.createElement('input');
+        checkBox.type = 'checkbox';
+        checkBox.className = 'task-check';
+        checkBox.checked = task.completed;
+        // event listener to toggle completed status
+        checkBox.addEventListener('change', (e) => {
+          e.stopPropagation();
+          toggleTaskCompletion(task.id);
+        });
+        
+        const taskSpan = document.createElement('span');
+        taskSpan.className = 'task-text';
+        taskSpan.innerText = task.text;
+        
+        leftDiv.appendChild(checkBox);
+        leftDiv.appendChild(taskSpan);
+        
+        // actions: delete button
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'task-actions';
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.setAttribute('aria-label', 'Delete task');
+        deleteBtn.innerHTML = '🗑️';
+        deleteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteTaskById(task.id);
+        });
+        actionsDiv.appendChild(deleteBtn);
+        
+        li.appendChild(leftDiv);
+        li.appendChild(actionsDiv);
+        taskListEl.appendChild(li);
+      });
+    }
+    
+    // Update counter: total tasks & pending/completed summary
+    const totalTasks = tasks.length;
+    const completedTasks = tasks.filter(t => t.completed).length;
+    const pendingTasks = totalTasks - completedTasks;
+    if (currentFilter === 'active') {
+      taskCounterSpan.innerHTML = `📌 ${pendingTasks} active · ${totalTasks} total`;
+    } else if (currentFilter === 'completed') {
+      taskCounterSpan.innerHTML = `✅ ${completedTasks} completed · ${totalTasks} total`;
+    } else {
+      taskCounterSpan.innerHTML = `📋 ${totalTasks} tasks (${pendingTasks} pending)`;
+    }
+    
+    // persist to localStorage after each render
+    saveTasksToStorage();
+  }
+  
+  // Toggle completion
+  function toggleTaskCompletion(id) {
+    const taskIndex = tasks.findIndex(t => t.id === id);
+    if (taskIndex !== -1) {
+      tasks[taskIndex].completed = !tasks[taskIndex].completed;
+      render();
+    }
+  }
+  
+  // Delete task
+  function deleteTaskById(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    render();
+  }
+  
+  // Add new task
+  function addNewTask() {
+    let newText = taskInput.value.trim();
+    if (newText === "") {
+      // subtle alert but friendly
+      alert("Please write a task before adding 📝");
+      return;
+    }
+    // avoid duplicate identical? not needed, but good to limit whitespace
+    const newTask = {
+      id: generateId(),
+      text: newText,
+      completed: false,
+    };
+    tasks.push(newTask);
+    taskInput.value = "";
+    // if current filter is "completed" and we add new active, maybe better to switch to "all" automatically? 
+    // but we stay on same filter, so user sees new task only if filter matches (active or all)
+    // To be user-friendly: if current filter === 'completed', new active task wouldn't appear, so we reset filter to 'all' to reveal.
+    // This is intuitive: after adding, show all tasks so user sees addition.
+    if (currentFilter === 'completed') {
+      currentFilter = 'all';
+      updateFilterUI();
+    }
+    render();
+    // scroll to bottom of list?
+    const container = document.querySelector('.task-list-container');
+    if (container) container.scrollTop = container.scrollHeight;
+  }
+  
+  // Event listeners for filter buttons
+  function bindFilterEvents() {
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const filterValue = btn.getAttribute('data-filter');
+        if (filterValue === 'all') currentFilter = 'all';
+        else if (filterValue === 'active') currentFilter = 'active';
+        else if (filterValue === 'completed') currentFilter = 'completed';
+        updateFilterUI();
+        render();
+      });
+    });
+  }
+  
+  // Also support Enter key in input
+  function bindEnterKey() {
+    taskInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addNewTask();
+      }
+    });
+  }
+  
+  // Optional: demo alert for GitHub / Live Demo (just to mimic real interactive card)
+  function bindProjectLinks() {
+    const githubBtn = document.getElementById('githubMockBtn');
+    const liveDemoBtn = document.getElementById('liveDemoMockBtn');
+    if (githubBtn) {
+      githubBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        alert("✨ GitHub repository: This is a fully functional To-Do List app.\nYou can fork and enhance the project! ✨");
+      });
+    }
+    if (liveDemoBtn) {
+      liveDemoBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        alert("🚀 Live Demo: You're already using the interactive To-Do List! \nAdd, complete, delete tasks — everything works offline.");
+      });
+    }
+  }
+  
+  // Add button click
+  addBtn.addEventListener('click', addNewTask);
+  
+  // Initialize demo
+  function init() {
+    loadTasksFromStorage();   // loads tasks and renders internally
+    bindFilterEvents();
+    bindEnterKey();
+    bindProjectLinks();
+    // Ensure after load the filter is 'all' and update UI accordingly
+    currentFilter = 'all';
+    updateFilterUI();
+    render();  // double render to sync after loadTasksFromStorage calls render (no duplication issues)
+  }
+  
+  init();
+</script>
+</body>
+</html>
